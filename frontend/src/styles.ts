@@ -1,0 +1,1 @@
+export const inputCls = "bg-blue-800 border border-gray-600 text-gray-100 placeholder-gray-400 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent";

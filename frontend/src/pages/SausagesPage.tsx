@@ -1,0 +1,109 @@
+import { useEffect, useState } from "react";
+import { api, Sausage } from "../api/client";
+import { inputCls } from "../styles";
+
+const CATEGORIES = ["Sausages for Frying", "Air Dried Sausages", "Sliced Cold Cuts", "Other"];
+
+export default function SausagesPage() {
+  const [sausages, setSausages] = useState<Sausage[]>([]);
+  const [form, setForm] = useState({ name: "", description: "", unit: "kg", price_per_unit: "", category: "" });
+  const [error, setError] = useState("");
+
+  const load = () => api.sausages.list().then(setSausages).catch(() => setError("Failed to load"));
+
+  useEffect(() => { load(); }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await api.sausages.create({ ...form, price_per_unit: parseFloat(form.price_per_unit) });
+    setForm({ name: "", description: "", unit: "kg", price_per_unit: "", category: "" });
+    load();
+  };
+
+  const handleDelete = async (id: number) => {
+    await api.sausages.delete(id);
+    load();
+  };
+
+  // Group sausages by category
+  const grouped = sausages.reduce<Record<string, Sausage[]>>((acc, s) => {
+    const cat = s.category || "Uncategorised";
+    acc[cat] = acc[cat] ?? [];
+    acc[cat].push(s);
+    return acc;
+  }, {});
+
+  // Sort groups: known categories first, then others
+  const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
+    const ai = CATEGORIES.indexOf(a);
+    const bi = CATEGORIES.indexOf(b);
+    if (ai === -1 && bi === -1) return a.localeCompare(b);
+    if (ai === -1) return 1;
+    if (bi === -1) return -1;
+    return ai - bi;
+  });
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-gray-100 mb-6">Sausages</h1>
+      {error && <p className="text-red-400 font-medium mb-4">{error}</p>}
+
+      <div className="bg-blue-900 rounded-xl shadow-sm border border-blue-800 p-5 mb-6">
+        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Add New Sausage</h2>
+        <form onSubmit={handleSubmit} className="flex flex-wrap gap-3 items-end">
+          <input required placeholder="Name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className={inputCls} />
+          <input placeholder="Description" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className={inputCls} />
+          <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={inputCls}>
+            <option value="">No category</option>
+            {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <input placeholder="Unit" value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))} className={`${inputCls} w-20`} />
+          <input required type="number" step="0.01" placeholder="Price/unit" value={form.price_per_unit} onChange={e => setForm(f => ({ ...f, price_per_unit: e.target.value }))} className={`${inputCls} w-28`} />
+          <button type="submit" className="bg-rose-700 hover:bg-rose-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+            + Add Sausage
+          </button>
+        </form>
+      </div>
+
+      <div className="flex flex-col gap-6">
+        {sortedGroups.map(([category, items]) => (
+          <div key={category} className="bg-blue-900 rounded-xl shadow-sm border border-blue-800 overflow-hidden">
+            <div className="bg-blue-950 px-6 py-3 border-b border-blue-800 flex items-center gap-3">
+              <span className="text-white font-semibold">{category}</span>
+              <span className="text-xs text-gray-400 bg-blue-800 px-2 py-0.5 rounded-full">{items.length}</span>
+            </div>
+            <table className="w-full text-sm">
+              <thead className="border-b border-blue-800">
+                <tr>
+                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Name</th>
+                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Description</th>
+                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Unit</th>
+                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Price</th>
+                  <th className="px-6 py-3"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-blue-800">
+                {items.map(s => (
+                  <tr key={s.id} className="hover:bg-blue-800 transition-colors">
+                    <td className="px-6 py-4 font-medium text-gray-100">{s.name}</td>
+                    <td className="px-6 py-4 text-gray-400">{s.description}</td>
+                    <td className="px-6 py-4 text-gray-400">{s.unit}</td>
+                    <td className="px-6 py-4 text-gray-400">€{s.price_per_unit.toFixed(2)}</td>
+                    <td className="px-6 py-4 text-right">
+                      <button onClick={() => handleDelete(s.id)} className="text-xs text-red-400 hover:text-red-300 hover:underline transition-colors">
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        {sausages.length === 0 && (
+          <p className="text-center text-gray-500 py-10">No sausages yet.</p>
+        )}
+      </div>
+    </div>
+  );
+}
