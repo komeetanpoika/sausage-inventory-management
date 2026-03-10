@@ -7,6 +7,7 @@ export default defineConfig({
     proxy: {
       "/sausages": "http://localhost:8000",
       "/inventory": "http://localhost:8000",
+      "/pieces": "http://localhost:8000",
     },
   },
 });

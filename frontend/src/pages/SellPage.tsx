@@ -5,7 +5,7 @@ const KEY_ROWS = [
   ["7", "8", "9"],
   ["4", "5", "6"],
   ["1", "2", "3"],
-  [".", "0", "⌫"],
+  ["C", "0", "⌫"],
 ];
 
 export default function SellPage() {
@@ -23,38 +23,32 @@ export default function SellPage() {
     setStatus(null);
     if (k === "⌫") {
       setInput(v => v.slice(0, -1));
-    } else if (k === ".") {
-      if (!input.includes(".")) setInput(v => v + ".");
+    } else if (k === "C") {
+      setInput("");
     } else {
-      if (input.length >= 6) return;
+      if (input.length >= 4) return;
       setInput(v => (v === "0" ? k : v + k));
     }
   };
 
-  const handleQuick20 = () => {
-    setStatus(null);
-    setInput("20");
-  };
-
   const handleSell = async () => {
     if (!selected) return;
-    const qty = parseFloat(input);
-    if (!qty || qty <= 0) { setStatus({ ok: false, msg: "Enter a valid weight." }); return; }
+    const qty = parseInt(input);
+    if (!qty || qty <= 0) { setStatus({ ok: false, msg: "Enter a valid quantity." }); return; }
     if (qty > currentStock) { setStatus({ ok: false, msg: "Not enough stock." }); return; }
-    await api.inventory.addEntry({ sausage_id: selected.id, quantity: qty, change_type: "sale", note: "" });
-    setStatus({ ok: true, msg: `Sold ${qty} ${selected.unit} of ${selected.name}` });
+    await api.pieces.sell(selected.id, qty);
+    setStatus({ ok: true, msg: `Sold ${qty} pcs of ${selected.name}` });
     setInput("");
     load();
   };
 
   const displayValue = input || "0";
-  const price = selected && parseFloat(input) > 0 ? (parseFloat(input) * selected.price_per_unit).toFixed(2) : null;
+  const price = selected && parseInt(input) > 0 ? (parseInt(input) * selected.price_per_unit).toFixed(2) : null;
 
   return (
     <div className="max-w-3xl mx-auto">
       <h1 className="text-2xl font-bold text-gray-100 mb-6">Sell Sausages</h1>
 
-      {/* Status message */}
       {status && (
         <div className={`mb-4 px-4 py-3 rounded-lg text-sm font-medium ${status.ok ? "bg-green-900 text-green-300 border border-green-700" : "bg-red-900 text-red-300 border border-red-700"}`}>
           {status.msg}
@@ -78,7 +72,7 @@ export default function SellPage() {
               >
                 <div className="font-semibold text-sm truncate">{sausage.name}</div>
                 <div className={`text-xs mt-0.5 ${quantity <= 0 ? "text-red-400" : "text-gray-400"}`}>
-                  {quantity <= 0 ? "Out of stock" : `${quantity} ${sausage.unit} · €${sausage.price_per_unit.toFixed(2)}/${sausage.unit}`}
+                  {quantity <= 0 ? "Out of stock" : `${quantity} pcs · €${sausage.price_per_unit.toFixed(2)}/pcs`}
                 </div>
               </button>
             ))}
@@ -91,20 +85,12 @@ export default function SellPage() {
           <div className="bg-blue-950 border border-blue-800 rounded-xl p-4">
             <p className="text-xs text-gray-500 mb-1">{selected ? selected.name : "No sausage selected"}</p>
             <p className="text-3xl font-bold text-gray-100 text-right tracking-wider">
-              {displayValue} <span className="text-base text-gray-400">{selected?.unit ?? "kg"}</span>
+              {displayValue} <span className="text-base text-gray-400">pcs</span>
             </p>
             {price && (
               <p className="text-right text-green-400 text-sm font-semibold mt-1">€{price}</p>
             )}
           </div>
-
-          {/* Quick 20 button */}
-          <button
-            onClick={handleQuick20}
-            className="w-full py-3 bg-amber-700 hover:bg-amber-600 text-white font-bold text-lg rounded-xl border border-amber-600 transition-colors"
-          >
-            20 {selected?.unit ?? "kg"}
-          </button>
 
           {/* Keypad */}
           <div className="grid grid-cols-3 gap-2">
@@ -115,6 +101,8 @@ export default function SellPage() {
                 className={`py-4 rounded-xl font-semibold text-lg transition-colors border ${
                   k === "⌫"
                     ? "bg-blue-800 hover:bg-blue-700 text-red-400 border-blue-700"
+                    : k === "C"
+                    ? "bg-blue-800 hover:bg-blue-700 text-orange-400 border-blue-700"
                     : "bg-blue-900 hover:bg-blue-800 text-gray-100 border-blue-700"
                 }`}
               >
@@ -126,7 +114,7 @@ export default function SellPage() {
           {/* Sell button */}
           <button
             onClick={handleSell}
-            disabled={!selected || !input || parseFloat(input) <= 0}
+            disabled={!selected || !input || parseInt(input) <= 0}
             className="w-full py-4 bg-rose-700 hover:bg-rose-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xl rounded-xl border border-rose-600 transition-colors shadow-lg shadow-rose-900/40"
           >
             Sell

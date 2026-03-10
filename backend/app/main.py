@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import sausages, inventory
+from app.routers import sausages, inventory, pieces
 from app.db.database import engine
 from app import models
 
@@ -18,3 +18,4 @@ app.add_middleware(
 
 app.include_router(sausages.router, prefix="/sausages", tags=["sausages"])
 app.include_router(inventory.router, prefix="/inventory", tags=["inventory"])
+app.include_router(pieces.router, prefix="/pieces", tags=["pieces"])

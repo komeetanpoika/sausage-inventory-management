@@ -30,7 +30,6 @@ export default function InventoryValuePage() {
 
       {error && <p className="text-red-400 font-medium mb-4">{error}</p>}
 
-      {/* Summary cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-blue-900 border border-blue-800 rounded-xl p-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Total Value</p>
@@ -38,7 +37,7 @@ export default function InventoryValuePage() {
         </div>
         <div className="bg-blue-900 border border-blue-800 rounded-xl p-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Total Stock</p>
-          <p className="text-3xl font-bold text-gray-100">{totalQty.toFixed(1)} <span className="text-base text-gray-400">kg</span></p>
+          <p className="text-3xl font-bold text-gray-100">{totalQty} <span className="text-base text-gray-400">pcs</span></p>
         </div>
         <div className="bg-blue-900 border border-blue-800 rounded-xl p-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Products in Stock</p>
@@ -46,14 +45,13 @@ export default function InventoryValuePage() {
         </div>
       </div>
 
-      {/* Table */}
       <div className="bg-blue-900 rounded-xl shadow-sm border border-blue-800 overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-blue-950 border-b border-blue-800">
             <tr>
               <th className="text-left px-6 py-3 font-semibold text-gray-400">Sausage</th>
-              <th className="text-right px-6 py-3 font-semibold text-gray-400">Quantity</th>
-              <th className="text-right px-6 py-3 font-semibold text-gray-400">Price / Unit</th>
+              <th className="text-right px-6 py-3 font-semibold text-gray-400">Pieces</th>
+              <th className="text-right px-6 py-3 font-semibold text-gray-400">Price / pcs</th>
               <th className="text-right px-6 py-3 font-semibold text-gray-400">Value</th>
               <th className="text-right px-6 py-3 font-semibold text-gray-400">Share</th>
             </tr>
@@ -63,7 +61,7 @@ export default function InventoryValuePage() {
               <tr key={sausage.id} className="hover:bg-blue-800 transition-colors">
                 <td className="px-6 py-4 font-medium text-gray-100">{sausage.name}</td>
                 <td className={`px-6 py-4 text-right font-semibold ${quantity <= 0 ? "text-red-400" : "text-gray-300"}`}>
-                  {quantity.toFixed(1)} {sausage.unit}
+                  {quantity} pcs
                 </td>
                 <td className="px-6 py-4 text-right text-gray-400">€{sausage.price_per_unit.toFixed(2)}</td>
                 <td className="px-6 py-4 text-right font-semibold text-green-400">€{value.toFixed(2)}</td>
@@ -86,7 +84,7 @@ export default function InventoryValuePage() {
           <tfoot className="bg-blue-950 border-t border-blue-800">
             <tr>
               <td className="px-6 py-4 font-bold text-gray-100">Total</td>
-              <td className="px-6 py-4 text-right font-semibold text-gray-300">{totalQty.toFixed(1)} kg</td>
+              <td className="px-6 py-4 text-right font-semibold text-gray-300">{totalQty} pcs</td>
               <td className="px-6 py-4" />
               <td className="px-6 py-4 text-right font-bold text-green-400 text-base">€{total.toFixed(2)}</td>
               <td className="px-6 py-4" />

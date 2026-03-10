@@ -4,9 +4,14 @@ import { inputCls } from "../styles";
 
 const CATEGORIES = ["Sausages for Frying", "Air Dried Sausages", "Sliced Cold Cuts", "Other"];
 
+const emptyForm = {
+  name: "", description: "", price_per_unit: "", category: "",
+};
+
 export default function SausagesPage() {
   const [sausages, setSausages] = useState<Sausage[]>([]);
-  const [form, setForm] = useState({ name: "", description: "", unit: "kg", price_per_unit: "", category: "" });
+  const [form, setForm] = useState(emptyForm);
+  const [expanded, setExpanded] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   const load = () => api.sausages.list().then(setSausages).catch(() => setError("Failed to load"));
@@ -15,8 +20,11 @@ export default function SausagesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api.sausages.create({ ...form, price_per_unit: parseFloat(form.price_per_unit) });
-    setForm({ name: "", description: "", unit: "kg", price_per_unit: "", category: "" });
+    await api.sausages.create({
+      ...form,
+      price_per_unit: parseFloat(form.price_per_unit),
+    });
+    setForm(emptyForm);
     load();
   };
 
@@ -25,7 +33,6 @@ export default function SausagesPage() {
     load();
   };
 
-  // Group sausages by category
   const grouped = sausages.reduce<Record<string, Sausage[]>>((acc, s) => {
     const cat = s.category || "Uncategorised";
     acc[cat] = acc[cat] ?? [];
@@ -33,7 +40,6 @@ export default function SausagesPage() {
     return acc;
   }, {});
 
-  // Sort groups: known categories first, then others
   const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
     const ai = CATEGORIES.indexOf(a);
     const bi = CATEGORIES.indexOf(b);
@@ -57,8 +63,7 @@ export default function SausagesPage() {
             <option value="">No category</option>
             {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
-          <input placeholder="Unit" value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))} className={`${inputCls} w-20`} />
-          <input required type="number" step="0.01" placeholder="Price/unit" value={form.price_per_unit} onChange={e => setForm(f => ({ ...f, price_per_unit: e.target.value }))} className={`${inputCls} w-28`} />
+          <input required type="number" step="0.01" placeholder="Price / piece (€)" value={form.price_per_unit} onChange={e => setForm(f => ({ ...f, price_per_unit: e.target.value }))} className={`${inputCls} w-36`} />
           <button type="submit" className="bg-rose-700 hover:bg-rose-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
             + Add Sausage
           </button>
@@ -76,25 +81,34 @@ export default function SausagesPage() {
               <thead className="border-b border-blue-800">
                 <tr>
                   <th className="text-left px-6 py-3 font-semibold text-gray-400">Name</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Description</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Unit</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Price</th>
+                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Price / pcs</th>
                   <th className="px-6 py-3"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-blue-800">
                 {items.map(s => (
-                  <tr key={s.id} className="hover:bg-blue-800 transition-colors">
-                    <td className="px-6 py-4 font-medium text-gray-100">{s.name}</td>
-                    <td className="px-6 py-4 text-gray-400">{s.description}</td>
-                    <td className="px-6 py-4 text-gray-400">{s.unit}</td>
-                    <td className="px-6 py-4 text-gray-400">€{s.price_per_unit.toFixed(2)}</td>
-                    <td className="px-6 py-4 text-right">
-                      <button onClick={() => handleDelete(s.id)} className="text-xs text-red-400 hover:text-red-300 hover:underline transition-colors">
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
+                  <>
+                    <tr
+                      key={s.id}
+                      className="hover:bg-blue-800 transition-colors cursor-pointer"
+                      onClick={() => setExpanded(expanded === s.id ? null : s.id)}
+                    >
+                      <td className="px-6 py-4 font-medium text-gray-100">{s.name}</td>
+                      <td className="px-6 py-4 text-gray-400">€{s.price_per_unit.toFixed(2)}</td>
+                      <td className="px-6 py-4 text-right">
+                        <button onClick={e => { e.stopPropagation(); handleDelete(s.id); }} className="text-xs text-red-400 hover:text-red-300 hover:underline transition-colors">
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                    {expanded === s.id && (
+                      <tr key={`${s.id}-detail`} className="bg-blue-950">
+                        <td colSpan={3} className="px-6 py-3 text-gray-400 text-xs">
+                          {s.description || <span className="italic">No description</span>}
+                        </td>
+                      </tr>
+                    )}
+                  </>
                 ))}
               </tbody>
             </table>
