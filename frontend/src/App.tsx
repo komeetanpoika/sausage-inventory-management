@@ -5,7 +5,6 @@ import InventoryPage from "./pages/InventoryPage";
 import StockPage from "./pages/StockPage";
 import ChartsPage from "./pages/ChartsPage";
 import SellPage from "./pages/SellPage";
-import InventoryValuePage from "./pages/InventoryValuePage";
 
 function NavLink({ to, children, onClick }: { to: string; children: React.ReactNode; onClick?: () => void }) {
   const { pathname } = useLocation();
@@ -61,9 +60,8 @@ export default function App() {
             <NavLink to="/sell" onClick={() => setOpen(false)}>Sell</NavLink>
             <NavLink to="/" onClick={() => setOpen(false)}>Stock</NavLink>
             <NavLink to="/sausages" onClick={() => setOpen(false)}>Sausages</NavLink>
-            <NavLink to="/inventory" onClick={() => setOpen(false)}>Inventory Log</NavLink>
+            <NavLink to="/inventory" onClick={() => setOpen(false)}>Inventory</NavLink>
             <NavLink to="/charts" onClick={() => setOpen(false)}>Sales Charts</NavLink>
-            <NavLink to="/value" onClick={() => setOpen(false)}>Inventory Value</NavLink>
           </div>
         </div>
       )}
@@ -75,7 +73,6 @@ export default function App() {
           <Route path="/sausages" element={<SausagesPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
           <Route path="/charts" element={<ChartsPage />} />
-          <Route path="/value" element={<InventoryValuePage />} />
         </Routes>
       </main>
     </div>

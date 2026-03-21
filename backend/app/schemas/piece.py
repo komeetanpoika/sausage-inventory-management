@@ -8,12 +8,13 @@ class PieceCreate(BaseModel):
     sausage_id: int
     production_date: date
     expiration_date: date
+    weight_grams: float = 1000.0
     quantity: int = 1
 
 
 class PieceSell(BaseModel):
     sausage_id: int
-    quantity: int
+    weight_grams: float
 
 
 class Piece(BaseModel):
@@ -21,6 +22,7 @@ class Piece(BaseModel):
     sausage_id: int
     production_date: date
     expiration_date: date
+    weight_grams: float
     status: str
     created_at: datetime
     sold_at: Optional[datetime] = None

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 from app.db.database import get_db
 from app.models.piece import SausagePiece as PieceModel
 from app.models.sausage import Sausage as SausageModel
@@ -36,23 +36,46 @@ def add_pieces(piece: PieceCreate, db: Session = Depends(get_db)):
 
 @router.post("/sell", response_model=List[Piece])
 def sell_pieces(sell: PieceSell, db: Session = Depends(get_db)):
-    pieces = (
+    all_in_stock = (
         db.query(PieceModel)
-        .filter(PieceModel.sausage_id == sell.sausage_id, PieceModel.status == "in_stock")
+        .filter(
+            PieceModel.sausage_id == sell.sausage_id,
+            PieceModel.status == "in_stock",
+            PieceModel.expiration_date >= date.today(),
+        )
         .order_by(PieceModel.expiration_date.asc())
-        .limit(sell.quantity)
         .all()
     )
-    if len(pieces) < sell.quantity:
-        raise HTTPException(status_code=400, detail=f"Only {len(pieces)} piece(s) in stock")
+    selected = []
+    accumulated = 0.0
+    for p in all_in_stock:
+        selected.append(p)
+        accumulated += p.weight_grams
+        if accumulated >= sell.weight_grams:
+            break
+    if accumulated < sell.weight_grams:
+        raise HTTPException(status_code=400, detail=f"Only {accumulated}g in stock")
     now = datetime.now(timezone.utc)
-    for p in pieces:
+    for p in selected:
         p.status = "sold"
         p.sold_at = now
     db.commit()
-    for p in pieces:
+    for p in selected:
         db.refresh(p)
-    return pieces
+    return selected
+
+
+@router.post("/discard-expired", status_code=200)
+def discard_expired(db: Session = Depends(get_db)):
+    expired = (
+        db.query(PieceModel)
+        .filter(PieceModel.status == "in_stock", PieceModel.expiration_date < date.today())
+        .all()
+    )
+    for p in expired:
+        p.status = "discarded"
+    db.commit()
+    return {"discarded": len(expired)}
 
 
 @router.delete("/{piece_id}", status_code=204)

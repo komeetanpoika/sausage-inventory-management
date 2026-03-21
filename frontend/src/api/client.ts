@@ -2,7 +2,8 @@ export interface Sausage {
   id: number;
   name: string;
   description?: string;
-  price_per_unit: number;
+  sales_price: number;
+  ordering_price: number;
   category?: string;
 }
 
@@ -11,7 +12,8 @@ export interface SausagePiece {
   sausage_id: number;
   production_date: string;
   expiration_date: string;
-  status: "in_stock" | "sold";
+  weight_grams: number;
+  status: "in_stock" | "sold" | "discarded";
   created_at: string;
   sold_at?: string;
   sausage: Sausage;
@@ -19,8 +21,13 @@ export interface SausagePiece {
 
 export interface StockLevel {
   sausage: Sausage;
-  quantity: number;
+  weight_grams: number;
+  near_expiry_grams: number;
+  expired_grams: number;
 }
+
+export const NEAR_EXPIRY_DAYS = 3;
+export const DISCOUNT_PCT = 30;
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -48,12 +55,14 @@ export const api = {
       const q = qs.toString();
       return request<SausagePiece[]>(`/pieces/${q ? `?${q}` : ""}`);
     },
-    add: (data: { sausage_id: number; production_date: string; expiration_date: string; quantity: number }) =>
+    add: (data: { sausage_id: number; production_date: string; expiration_date: string; weight_grams: number; quantity: number }) =>
       request<SausagePiece[]>("/pieces/", { method: "POST", body: JSON.stringify(data) }),
-    sell: (sausage_id: number, quantity: number) =>
-      request<SausagePiece[]>("/pieces/sell", { method: "POST", body: JSON.stringify({ sausage_id, quantity }) }),
+    sell: (sausage_id: number, weight_grams: number) =>
+      request<SausagePiece[]>("/pieces/sell", { method: "POST", body: JSON.stringify({ sausage_id, weight_grams }) }),
     delete: (id: number) =>
       request<void>(`/pieces/${id}`, { method: "DELETE" }),
+    discardExpired: () =>
+      request<{ discarded: number }>("/pieces/discard-expired", { method: "POST" }),
   },
   inventory: {
     stock: () => request<StockLevel[]>("/inventory/stock"),

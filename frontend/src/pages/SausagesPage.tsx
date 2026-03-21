@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { api, Sausage } from "../api/client";
 import { inputCls } from "../styles";
 
 const CATEGORIES = ["Sausages for Frying", "Air Dried Sausages", "Sliced Cold Cuts", "Other"];
 
 const emptyForm = {
-  name: "", description: "", price_per_unit: "", category: "",
+  name: "", description: "", sales_price: "", ordering_price: "", category: "",
 };
 
 export default function SausagesPage() {
@@ -14,7 +14,7 @@ export default function SausagesPage() {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [error, setError] = useState("");
 
-  const load = () => api.sausages.list().then(setSausages).catch(() => setError("Failed to load"));
+  const load = () => api.sausages.list().then(setSausages).catch((err) => { console.error(err); setError("Failed to load"); });
 
   useEffect(() => { load(); }, []);
 
@@ -22,7 +22,8 @@ export default function SausagesPage() {
     e.preventDefault();
     await api.sausages.create({
       ...form,
-      price_per_unit: parseFloat(form.price_per_unit),
+      sales_price: parseFloat(form.sales_price),
+      ordering_price: parseFloat(form.ordering_price),
     });
     setForm(emptyForm);
     load();
@@ -63,7 +64,8 @@ export default function SausagesPage() {
             <option value="">No category</option>
             {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
-          <input required type="number" step="0.01" placeholder="Price / piece (€)" value={form.price_per_unit} onChange={e => setForm(f => ({ ...f, price_per_unit: e.target.value }))} className={`${inputCls} w-36`} />
+          <input required type="number" step="0.01" placeholder="Sales price / kg (€)" value={form.sales_price} onChange={e => setForm(f => ({ ...f, sales_price: e.target.value }))} className={`${inputCls} w-40`} />
+          <input required type="number" step="0.01" placeholder="Ordering price / kg (€)" value={form.ordering_price} onChange={e => setForm(f => ({ ...f, ordering_price: e.target.value }))} className={`${inputCls} w-44`} />
           <button type="submit" className="bg-rose-700 hover:bg-rose-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
             + Add Sausage
           </button>
@@ -81,20 +83,21 @@ export default function SausagesPage() {
               <thead className="border-b border-blue-800">
                 <tr>
                   <th className="text-left px-6 py-3 font-semibold text-gray-400">Name</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Price / pcs</th>
+                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Sales / kg</th>
+                  <th className="text-left px-6 py-3 font-semibold text-gray-400">Ordering / kg</th>
                   <th className="px-6 py-3"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-blue-800">
                 {items.map(s => (
-                  <>
+                  <Fragment key={s.id}>
                     <tr
-                      key={s.id}
                       className="hover:bg-blue-800 transition-colors cursor-pointer"
                       onClick={() => setExpanded(expanded === s.id ? null : s.id)}
                     >
                       <td className="px-6 py-4 font-medium text-gray-100">{s.name}</td>
-                      <td className="px-6 py-4 text-gray-400">€{s.price_per_unit.toFixed(2)}</td>
+                      <td className="px-6 py-4 text-gray-400">€{s.sales_price.toFixed(2)}</td>
+                      <td className="px-6 py-4 text-gray-400">€{s.ordering_price.toFixed(2)}</td>
                       <td className="px-6 py-4 text-right">
                         <button onClick={e => { e.stopPropagation(); handleDelete(s.id); }} className="text-xs text-red-400 hover:text-red-300 hover:underline transition-colors">
                           Delete
@@ -102,13 +105,13 @@ export default function SausagesPage() {
                       </td>
                     </tr>
                     {expanded === s.id && (
-                      <tr key={`${s.id}-detail`} className="bg-blue-950">
-                        <td colSpan={3} className="px-6 py-3 text-gray-400 text-xs">
+                      <tr className="bg-blue-950">
+                        <td colSpan={4} className="px-6 py-3 text-gray-400 text-xs">
                           {s.description || <span className="italic">No description</span>}
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 ))}
               </tbody>
             </table>

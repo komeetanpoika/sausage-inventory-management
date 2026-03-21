@@ -5,7 +5,8 @@ from typing import Optional
 class SausageBase(BaseModel):
     name: str
     description: Optional[str] = None
-    price_per_unit: float
+    sales_price: float
+    ordering_price: float
     category: Optional[str] = None
 
 
@@ -16,7 +17,8 @@ class SausageCreate(SausageBase):
 class SausageUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
-    price_per_unit: Optional[float] = None
+    sales_price: Optional[float] = None
+    ordering_price: Optional[float] = None
     category: Optional[str] = None
 
 
