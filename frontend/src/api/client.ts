@@ -5,6 +5,7 @@ export interface Sausage {
   sales_price: number;
   ordering_price: number;
   category?: string;
+  image_url?: string;
 }
 
 export interface SausagePiece {
@@ -24,6 +25,24 @@ export interface StockLevel {
   weight_grams: number;
   near_expiry_grams: number;
   expired_grams: number;
+}
+
+export interface ParsedItem {
+  raw_name: string;
+  matched_sausage_id: number | null;
+  matched_sausage_name: string | null;
+  weight_grams: number;
+  quantity: number;
+  production_date: string;
+  expiration_date: string;
+}
+
+export interface ImportItem {
+  sausage_id: number;
+  weight_grams: number;
+  quantity: number;
+  production_date: string;
+  expiration_date: string;
 }
 
 export const NEAR_EXPIRY_DAYS = 3;
@@ -46,6 +65,11 @@ export const api = {
       request<Sausage>("/sausages/", { method: "POST", body: JSON.stringify(data) }),
     delete: (id: number) =>
       request<void>(`/sausages/${id}`, { method: "DELETE" }),
+    uploadImage: (id: number, file: File) => {
+      const body = new FormData();
+      body.append("file", file);
+      return request<Sausage>(`/sausages/${id}/image`, { method: "POST", body, headers: {} });
+    },
   },
   pieces: {
     list: (params?: { sausage_id?: number; status?: string }) => {
@@ -66,5 +90,14 @@ export const api = {
   },
   inventory: {
     stock: () => request<StockLevel[]>("/inventory/stock"),
+  },
+  shipping: {
+    parse: (file: File) => {
+      const body = new FormData();
+      body.append("file", file);
+      return request<{ items: ParsedItem[]; raw_text: string }>("/shipping/parse", { method: "POST", body, headers: {} });
+    },
+    import: (items: ImportItem[]) =>
+      request<{ created: number }>("/shipping/import", { method: "POST", body: JSON.stringify({ items }) }),
   },
 };

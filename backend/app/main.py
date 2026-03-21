@@ -1,8 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import sausages, inventory, pieces
+from fastapi.staticfiles import StaticFiles
+from app.routers import sausages, inventory, pieces, shipping
 from app.db.database import engine
 from app import models
+from pathlib import Path
+
+Path("static/images").mkdir(parents=True, exist_ok=True)
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -19,3 +23,5 @@ app.add_middleware(
 app.include_router(sausages.router, prefix="/sausages", tags=["sausages"])
 app.include_router(inventory.router, prefix="/inventory", tags=["inventory"])
 app.include_router(pieces.router, prefix="/pieces", tags=["pieces"])
+app.include_router(shipping.router, prefix="/shipping", tags=["shipping"])
+app.mount("/static", StaticFiles(directory="static"), name="static")

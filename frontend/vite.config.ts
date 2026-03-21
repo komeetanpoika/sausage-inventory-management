@@ -8,6 +8,8 @@ export default defineConfig({
       "/sausages": "http://localhost:8000",
       "/inventory": "http://localhost:8000",
       "/pieces": "http://localhost:8000",
+      "/static": "http://localhost:8000",
+      "/shipping": "http://localhost:8000",
     },
   },
 });
