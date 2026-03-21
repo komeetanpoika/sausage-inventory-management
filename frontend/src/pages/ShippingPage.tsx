@@ -5,6 +5,8 @@ import { useEffect } from "react";
 
 type EditableItem = ParsedItem & { sausage_id: number | null };
 
+const emptyNewSausage = { name: "", sales_price: "", ordering_price: "", category: "" };
+
 export default function ShippingPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<"upload" | "review" | "done">("upload");
@@ -15,6 +17,9 @@ export default function ShippingPage() {
   const [items, setItems] = useState<EditableItem[]>([]);
   const [sausages, setSausages] = useState<Sausage[]>([]);
   const [created, setCreated] = useState(0);
+  const [creatingFor, setCreatingFor] = useState<number | null>(null);
+  const [newSausage, setNewSausage] = useState(emptyNewSausage);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     api.sausages.list().then(setSausages).catch(() => {});
@@ -44,6 +49,32 @@ export default function ShippingPage() {
 
   const removeItem = (idx: number) => {
     setItems(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const openCreateForm = (idx: number) => {
+    setNewSausage({ ...emptyNewSausage, name: items[idx].raw_name });
+    setCreatingFor(idx);
+  };
+
+  const handleCreateSausage = async (idx: number) => {
+    if (!newSausage.name || !newSausage.sales_price) return;
+    setCreating(true);
+    try {
+      const created = await api.sausages.create({
+        name: newSausage.name,
+        sales_price: parseFloat(newSausage.sales_price),
+        ordering_price: parseFloat(newSausage.ordering_price) || 0,
+        category: newSausage.category || undefined,
+      });
+      setSausages(prev => [...prev, created]);
+      updateItem(idx, { sausage_id: created.id });
+      setCreatingFor(null);
+      setNewSausage(emptyNewSausage);
+    } catch {
+      setError("Failed to create sausage type.");
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleImport = async () => {
@@ -178,8 +209,78 @@ export default function ShippingPage() {
                       />
                     </div>
                   </div>
-                  {item.sausage_id === null && (
-                    <p className="text-xs text-yellow-400">No sausage matched — select one above or remove this item.</p>
+                  {item.sausage_id === null && creatingFor !== idx && (
+                    <div className="flex items-center gap-3">
+                      <p className="text-xs text-yellow-400">No sausage matched — select one above or create a new type.</p>
+                      <button
+                        onClick={() => openCreateForm(idx)}
+                        className="text-xs text-rose-400 hover:text-rose-300 whitespace-nowrap"
+                      >
+                        + Create new sausage type
+                      </button>
+                    </div>
+                  )}
+                  {creatingFor === idx && (
+                    <div className="bg-blue-950 border border-blue-700 rounded-lg p-4 flex flex-col gap-3">
+                      <p className="text-xs font-semibold text-gray-300 uppercase tracking-wide">New sausage type</p>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div className="sm:col-span-2">
+                          <label className="text-xs text-gray-500 block mb-1">Name *</label>
+                          <input
+                            type="text"
+                            value={newSausage.name}
+                            onChange={e => setNewSausage(p => ({ ...p, name: e.target.value }))}
+                            className={inputCls + " w-full"}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-500 block mb-1">Sales price (€) *</label>
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.01}
+                            value={newSausage.sales_price}
+                            onChange={e => setNewSausage(p => ({ ...p, sales_price: e.target.value }))}
+                            className={inputCls + " w-full"}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-500 block mb-1">Order price (€)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.01}
+                            value={newSausage.ordering_price}
+                            onChange={e => setNewSausage(p => ({ ...p, ordering_price: e.target.value }))}
+                            className={inputCls + " w-full"}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-500 block mb-1">Category</label>
+                          <input
+                            type="text"
+                            value={newSausage.category}
+                            onChange={e => setNewSausage(p => ({ ...p, category: e.target.value }))}
+                            className={inputCls + " w-full"}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-2 justify-end">
+                        <button
+                          onClick={() => setCreatingFor(null)}
+                          className="text-xs px-3 py-1.5 rounded-lg border border-blue-600 text-gray-400 hover:bg-blue-800 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleCreateSausage(idx)}
+                          disabled={creating || !newSausage.name || !newSausage.sales_price}
+                          className="text-xs px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white font-medium transition-colors"
+                        >
+                          {creating ? "Creating…" : "Create & assign"}
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
               ))}
