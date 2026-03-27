@@ -10,6 +10,7 @@ export default defineConfig({
       "/pieces": "http://localhost:8000",
       "/static": "http://localhost:8000",
       "/shipping": "http://localhost:8000",
+      "/sales-import": "http://localhost:8000",
     },
   },
 });

@@ -6,6 +6,26 @@ export interface Sausage {
   ordering_price: number;
   category?: string;
   image_url?: string;
+  ean?: string;
+}
+
+export interface ParsedSaleRow {
+  raw_name: string;
+  ean?: string;
+  sales_euros: number;
+  quantity: number;
+  unit: "kg" | "pcs";
+  weight_per_piece_grams: number;
+  matched_sausage_id: number | null;
+  matched_sausage_name: string | null;
+}
+
+export interface ImportSaleRow {
+  sausage_id: number;
+  sales_euros: number;
+  quantity: number;
+  unit: "kg" | "pcs";
+  weight_per_piece_grams: number;
 }
 
 export interface SausagePiece {
@@ -13,8 +33,9 @@ export interface SausagePiece {
   sausage_id: number;
   production_date: string;
   expiration_date: string;
+  delivery_date?: string;
   weight_grams: number;
-  status: "in_stock" | "sold" | "discarded";
+  status: "in_stock" | "sold" | "discarded" | "pending";
   created_at: string;
   sold_at?: string;
   sausage: Sausage;
@@ -79,7 +100,7 @@ export const api = {
       const q = qs.toString();
       return request<SausagePiece[]>(`/pieces/${q ? `?${q}` : ""}`);
     },
-    add: (data: { sausage_id: number; production_date: string; expiration_date: string; weight_grams: number; quantity: number }) =>
+    add: (data: { sausage_id: number; production_date: string; expiration_date: string; delivery_date?: string; weight_grams: number; quantity: number }) =>
       request<SausagePiece[]>("/pieces/", { method: "POST", body: JSON.stringify(data) }),
     sell: (sausage_id: number, weight_grams: number) =>
       request<SausagePiece[]>("/pieces/sell", { method: "POST", body: JSON.stringify({ sausage_id, weight_grams }) }),
@@ -90,6 +111,15 @@ export const api = {
   },
   inventory: {
     stock: () => request<StockLevel[]>("/inventory/stock"),
+  },
+  salesImport: {
+    parse: (file: File) => {
+      const body = new FormData();
+      body.append("file", file);
+      return request<ParsedSaleRow[]>("/sales-import/parse", { method: "POST", body, headers: {} });
+    },
+    import: (rows: ImportSaleRow[]) =>
+      request<{ sold_pieces: number }>("/sales-import/import", { method: "POST", body: JSON.stringify({ rows }) }),
   },
   shipping: {
     parse: (file: File) => {

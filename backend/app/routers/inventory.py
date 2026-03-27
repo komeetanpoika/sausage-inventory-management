@@ -11,8 +11,17 @@ from app.schemas.inventory import StockLevel, NEAR_EXPIRY_DAYS
 router = APIRouter()
 
 
+def promote_pending(db: Session):
+    db.query(PieceModel).filter(
+        PieceModel.status == "pending",
+        PieceModel.delivery_date <= date.today(),
+    ).update({"status": "in_stock"}, synchronize_session=False)
+    db.commit()
+
+
 @router.get("/stock", response_model=List[StockLevel])
 def get_stock_levels(db: Session = Depends(get_db)):
+    promote_pending(db)
     today = date.today()
     near_threshold = today + timedelta(days=NEAR_EXPIRY_DAYS)
 

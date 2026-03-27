@@ -9,6 +9,7 @@ class SausageBase(BaseModel):
     ordering_price: float
     category: Optional[str] = None
     image_url: Optional[str] = None
+    ean: Optional[str] = None
 
 
 class SausageCreate(SausageBase):

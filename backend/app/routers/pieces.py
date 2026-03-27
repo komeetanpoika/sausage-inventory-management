@@ -10,8 +10,18 @@ from app.schemas.piece import Piece, PieceCreate, PieceSell
 router = APIRouter()
 
 
+def promote_pending(db: Session):
+    """Promote pending pieces whose delivery_date has arrived to in_stock."""
+    db.query(PieceModel).filter(
+        PieceModel.status == "pending",
+        PieceModel.delivery_date <= date.today(),
+    ).update({"status": "in_stock"}, synchronize_session=False)
+    db.commit()
+
+
 @router.get("/", response_model=List[Piece])
 def list_pieces(sausage_id: Optional[int] = None, status: Optional[str] = None, db: Session = Depends(get_db)):
+    promote_pending(db)
     q = db.query(PieceModel)
     if sausage_id:
         q = q.filter(PieceModel.sausage_id == sausage_id)
@@ -26,6 +36,8 @@ def add_pieces(piece: PieceCreate, db: Session = Depends(get_db)):
     if not sausage:
         raise HTTPException(status_code=404, detail="Sausage not found")
     fields = piece.model_dump(exclude={"quantity"})
+    if piece.delivery_date and piece.delivery_date > date.today():
+        fields["status"] = "pending"
     new_pieces = [PieceModel(**fields) for _ in range(piece.quantity)]
     db.add_all(new_pieces)
     db.commit()
@@ -36,6 +48,7 @@ def add_pieces(piece: PieceCreate, db: Session = Depends(get_db)):
 
 @router.post("/sell", response_model=List[Piece])
 def sell_pieces(sell: PieceSell, db: Session = Depends(get_db)):
+    promote_pending(db)
     all_in_stock = (
         db.query(PieceModel)
         .filter(

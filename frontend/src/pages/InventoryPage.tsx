@@ -6,7 +6,7 @@ export default function InventoryPage() {
   const [pieces, setPieces] = useState<SausagePiece[]>([]);
   const [sausages, setSausages] = useState<Sausage[]>([]);
   const [stock, setStock] = useState<StockLevel[]>([]);
-  const [form, setForm] = useState({ sausage_id: "", production_date: "", expiration_date: "", weight_grams: "1000", quantity: "1" });
+  const [form, setForm] = useState({ sausage_id: "", production_date: "", expiration_date: "", delivery_date: "", weight_grams: "1000", quantity: "1" });
   const [error, setError] = useState("");
 
   const load = () => {
@@ -23,10 +23,11 @@ export default function InventoryPage() {
       sausage_id: parseInt(form.sausage_id),
       production_date: form.production_date,
       expiration_date: form.expiration_date,
+      delivery_date: form.delivery_date || undefined,
       weight_grams: parseFloat(form.weight_grams) || 100,
       quantity: parseInt(form.quantity) || 1,
     });
-    setForm({ sausage_id: "", production_date: "", expiration_date: "", weight_grams: "100", quantity: "1" });
+    setForm({ sausage_id: "", production_date: "", expiration_date: "", delivery_date: "", weight_grams: "100", quantity: "1" });
     load();
   };
 
@@ -77,6 +78,10 @@ export default function InventoryPage() {
           <div className="flex flex-col gap-1">
             <label className="text-xs text-gray-400">Expiration date</label>
             <input required type="date" value={form.expiration_date} onChange={e => setForm(f => ({ ...f, expiration_date: e.target.value }))} className={inputCls} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-xs text-gray-400">Delivery date <span className="text-gray-500">(optional)</span></label>
+            <input type="date" value={form.delivery_date} onChange={e => setForm(f => ({ ...f, delivery_date: e.target.value }))} className={inputCls} />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-xs text-gray-400">Weight (g)</label>
@@ -184,13 +189,15 @@ export default function InventoryPage() {
                 <td className="px-6 py-4 text-gray-400">{p.weight_grams}g</td>
                 <td className="px-6 py-4">
                   <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${
-                    p.status === "in_stock" ? "bg-green-900 text-green-300" : "bg-gray-800 text-gray-400"
+                    p.status === "in_stock" ? "bg-green-900 text-green-300"
+                    : p.status === "pending" ? "bg-yellow-900 text-yellow-300"
+                    : "bg-gray-800 text-gray-400"
                   }`}>
-                    {p.status === "in_stock" ? "In stock" : "Sold"}
+                    {p.status === "in_stock" ? "In stock" : p.status === "pending" ? `Pending · ${p.delivery_date}` : "Sold"}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-right">
-                  {p.status === "in_stock" && (
+                  {(p.status === "in_stock" || p.status === "pending") && (
                     <button onClick={() => handleDelete(p.id)} className="text-xs text-red-400 hover:text-red-300 hover:underline transition-colors">
                       Remove
                     </button>
